@@ -3,7 +3,8 @@
 TangledMaze doesn't have a dedicated API for developers, but it's just as well possible to generate mazes with it.
 
 Using Maven install the jar to your maven repository:  
-```mvn install:install-file \
+```console
+mvn install:install-file \
   -Dfile=path/to/TangledMaze-vX.X.X.jar \
   -DgroupId=me.gorgeousone \
   -DartifactId=tangledmaze \
@@ -12,7 +13,7 @@ Using Maven install the jar to your maven repository:
 ```
 
 And add it as dependency to your pom.xml:
-```
+```xml
 <dependencies>
     ...
     <dependency>
@@ -87,7 +88,7 @@ try {
 
 ## Accessing Player Mazes
 Finding out information about the maze of a player
-```
+```java
 import me.gorgeousone.tangledmaze.SessionHandler;
 import me.gorgeousone.tangledmaze.TangledMazePlugin;
 import me.gorgeousone.tangledmaze.clip.Clip;
