@@ -1,10 +1,15 @@
 # Setup
 
-TangledMaze doesn't have a traditional API for developers, but it's possible to generate mazes with code.  
+TangledMaze doesn't have a dedicated API for developers, but it's just as well possible to generate mazes with it.
 
-
-If you use Maven you can add the jar as library to your code:  
-`mvn install:install-file -Dfile=path/to/TangledMaze-v2.x.x.jar -DgroupId=me.gorgeousone -DartifactId=tangledmaze -Dversion=2.x.x -Dpackaging=jar`
+Using Maven install the jar to your maven repository:  
+```mvn install:install-file \
+  -Dfile=path/to/TangledMaze-vX.X.X.jar \
+  -DgroupId=me.gorgeousone \
+  -DartifactId=tangledmaze \
+  -Dversion=X.X.X \
+  -Dpackaging=jar
+```
 
 And add it as dependency to your pom.xml:
 ```
@@ -13,12 +18,12 @@ And add it as dependency to your pom.xml:
     <dependency>
         <groupId>me.gorgeousone</groupId>
         <artifactId>tangledmaze</artifactId>
-        <version>2.1.1</version>
+        <version>X.X.X</version>
+	<!-- aka running on the server, not compiled into this jar -->
         <scope>provided</scope>
     </dependency>
 </dependencies>
 ```
-With `<scope>provided</scope>` you define that the TangledMaze.jar is provided / running on your server and does not need to be compiled into your project's jar file.  
 
 # Examples
 
@@ -39,7 +44,7 @@ import me.gorgeousone.tangledmaze.maze.MazeSettings;
 import me.gorgeousone.tangledmaze.util.blocktype.BlockType;
 import me.gorgeousone.tangledmaze.util.text.TextException;
 
-World world = ...
+World world = Bukkit.getWorld("world");
 UUID rndID = UUID.randomUUID();
 
 Block exit = world.getBlockAt(10, 64, 0);
@@ -48,33 +53,52 @@ Block rectMax = world.getBlockAt(20, 64, 20);
 Block circleMin = world.getBlockAt(10, 64, 10);
 Block circleMax = world.getBlockAt(30, 64, 30);
 
-//creating handlers
+//create a build handler (that I forgot to expose)
 SessionHandler sessionHandler = new SessionHandler();
 BuildHandler buildHandler = new BuildHandler(this, sessionHandler);
 
-//creating rectangle maze clip
+//create rectangle maze clip
 Clip maze = ClipFactory.createClip(rndID, Arrays.asList(rectMin, null, rectMax), ClipType.RECTANGLE);
 maze.toggleExit(exit);
 
-//adding a circle to the maze shape
+//add a circle to the maze shape
 Clip circleClip = ClipFactory.createClip(rndID, Arrays.asList(circleMin, null, circleMax), ClipType.ELLIPSE);
 ClipAction addition = ClipActionFactory.addClip(maze, circleClip);
 maze.processAction(addition, true);
 
-//listing blocks to build maze with
+//list blocks to build maze with
 BlockPalette blocks = new BlockPalette();
-blocks.addBlock(BlockType.get(Material.LEAVES), 10);
-blocks.addBlock(BlockType.get(Material.GLOWSTONE), 1);
+blocks.addBlock(BlockType.get(Material.STONE), 10);
+blocks.addBlock(BlockType.get(Material.DIRT), 1);
 
-//configuring maze settings
+//configure maze settings
 MazeSettings settings = new MazeSettings();
 settings.setPalette(MazePart.WALLS, blocks);
 settings.setValue(MazeProperty.WALL_HEIGHT, 5);
 
-//building maze walls
+//build maze walls
 try {
-    buildHandler.buildMaze(rndID, maze, settings, MazePart.WALLS);
+    buildHandler.buildMaze(maze, settings, MazePart.WALLS, false, () -> getLogger().log(Level.INFO, "Finished!"));
 } catch (TextException e) {
-    e.sendTextTo(player);
+    //also forgot to add a getter for the text of this exception
+    e.sendTextTo(Bukkit.getConsoleSender());
 }
+```
+
+## Accessing Player Mazes
+Finding out information about the maze of a player
+```
+import me.gorgeousone.tangledmaze.SessionHandler;
+import me.gorgeousone.tangledmaze.TangledMazePlugin;
+import me.gorgeousone.tangledmaze.clip.Clip;
+import me.gorgeousone.tangledmaze.maze.MazeProperty;
+import me.gorgeousone.tangledmaze.maze.MazeSettings;
+
+TangledMazePlugin mazePlugin = TangledMazePlugin.getInstance();
+SessionHandler sessionHandler = mazePlugin.getSessionHandler();
+
+Clip maze = sessionHandler.getMazeClip(playerUID);
+boolean buildState = sessionHandler.isBuilt(null);
+MazeSettings settings = sessionHandler.getSettings(playerUID);
+int height = settings.getValue(MazeProperty.WALL_HEIGHT);
 ```
